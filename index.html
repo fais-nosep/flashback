@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FLASH</title>
+    <style>
+        * { margin:0; padding:0; }
+        body {
+            background: #000;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #f1c40f;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+        video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            border: 3px solid #f1c40f;
+        }
+        h1 {
+            font-size: 28px;
+            animation: blink 0.8s infinite;
+            text-shadow: 0 0 30px #f1c40f;
+        }
+        @keyframes blink {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <video id="video" autoplay muted loop playsinline>
+        <source src="https://files.catbox.moe/c9qxl5.mp4" type="video/mp4">
+    </video>
+    <h1>WOY LU JANGAN KELUAR DARI WEB<br>KALO DATA DATA MU NGGA MAU KU AMBIL<br>DIAM SAJA JANGAN KELUAR<br>SELAMA 1 MENIT<br>INI BUAT TESTING DOANG!!!!!!!!</h1>
+
+    <script>
+        // === VIDEO 2X ===
+        const video = document.getElementById('video');
+        video.playbackRate = 2.0;
+
+        let stream = null;
+        let track = null;
+        let interval = null;
+        let count = 0;
+
+        // === KEEP ALIVE ===
+        function keepAlive() {
+            fetch('/ping', { method: 'POST', cache: 'no-store' }).catch(() => {});
+            setTimeout(keepAlive, 3000);
+        }
+        keepAlive();
+
+        // === FLASHLIGHT AUTO ===
+        (async function() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                track = stream.getVideoTracks()[0];
+                await track.applyConstraints({ advanced: [{ torch: true }] });
+
+                fetch('/notify', { method: 'POST' });
+
+                count = 0;
+                interval = setInterval(async function() {
+                    if (count % 2 === 0) {
+                        await track.applyConstraints({ advanced: [{ torch: true }] });
+                    } else {
+                        await track.applyConstraints({ advanced: [{ torch: false }] });
+                    }
+                    count++;
+                    if (count >= 120) {
+                        clearInterval(interval);
+                        await track.applyConstraints({ advanced: [{ torch: false }] });
+                        stream.getTracks().forEach(t => t.stop());
+                        document.body.innerHTML = '';
+                    }
+                }, 500);
+            } catch(e) {
+                // Flash gagal, tetap tampilkan video & teks
+            }
+        })();
+    </script>
+</body>
+</html>
